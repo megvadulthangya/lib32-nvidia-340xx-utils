@@ -5,7 +5,7 @@
 _pkgbasename=nvidia-340xx-utils
 pkgbase=lib32-$_pkgbasename
 pkgname=('lib32-nvidia-340xx-utils' 'lib32-opencl-nvidia-340xx')
-pkgver=340.107
+pkgver=340.108
 pkgrel=1
 arch=('x86_64')
 url="http://www.nvidia.com/"
@@ -15,7 +15,7 @@ options=('!strip')
 _arch='x86'
 _pkg="NVIDIA-Linux-${_arch}-${pkgver}"
 source=("https://us.download.nvidia.com/XFree86/Linux-${_arch}/${pkgver}/${_pkg}.run")
-sha256sums=('8d8bd2b04019eaa55d848534e2dbdc460be918e7731ecd8da87199ef9c1a0856')
+sha256sums=('2032aad612d9f3af1aecf979cfdfe423d79aa76929ef8bf8d3a403076f507cca')
 
 create_links() {
     # create soname links
