@@ -6,7 +6,7 @@ _pkgbasename=nvidia-340xx-utils
 pkgbase=lib32-$_pkgbasename
 pkgname=('lib32-nvidia-340xx-utils' 'lib32-opencl-nvidia-340xx')
 pkgver=340.108
-pkgrel=1
+pkgrel=2
 arch=('x86_64')
 url="http://www.nvidia.com/"
 license=('custom')
@@ -21,7 +21,7 @@ create_links() {
     # create soname links
     for _lib in $(find "${pkgdir}" -name '*.so*' | grep -v 'xorg/'); do
         _soname=$(dirname "${_lib}")/$(readelf -d "${_lib}" | grep -Po 'SONAME.*: \[\K[^]]*' || true)
-        _base=$(echo ${_soname} | sed -r 's/(.*).so.*/\1.so/')
+        _base=$(echo ${_soname} | sed -r 's/(.*)\.so.*/\1.so/')
         [[ -e "${_soname}" ]] || ln -s $(basename "${_lib}") "${_soname}"
         [[ -e "${_base}" ]] || ln -s $(basename "${_soname}") "${_base}"
     done
@@ -36,13 +36,13 @@ package_lib32-opencl-nvidia-340xx() {
     pkgdesc="OpenCL implemention for NVIDIA (32-bit)"
     depends=('lib32-zlib' 'lib32-gcc-libs')
     optdepends=('opencl-headers: headers necessary for OpenCL development')
-    conflicts=('lib32-opencl-nvidia' 'lib32-opencl-nvidia-304xx')
+    conflicts=('lib32-opencl-nvidia' 'lib32-opencl-nvidia-304xx' 'lib32-opencl-nvidia-390xx' 'lib32-opencl-nvidia-470xx' 'lib32-opencl-nvidia-580xx')
     provides=('lib32-opencl-driver')
     cd "${srcdir}/${_pkg}"
 
     # OpenCL
     install -D -m755 "libnvidia-compiler.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-compiler.so.${pkgver}"
-    install -D -m755 "libnvidia-opencl.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-opencl.so.${pkgver}" 
+    install -D -m755 "libnvidia-opencl.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-opencl.so.${pkgver}"
 
     create_links
 
@@ -56,7 +56,7 @@ package_lib32-nvidia-340xx-utils() {
     depends=('lib32-zlib' 'lib32-gcc-libs' 'lib32-mesa' 'mhwd')
     optdepends=('lib32-opencl-nvidia-340xx')
     conflicts=('lib32-catalyst-utils' 'lib32-catalyst-legacy-utils' 'lib32-catalyst-13.4-utils' 'lib32-nvidia-utils'
-               'lib32-nvidia-304xx-utils' 'lib32-nvidia-340xx-libgl')
+               'lib32-nvidia-304xx-utils' 'lib32-nvidia-340xx-libgl' 'lib32-nvidia-390xx-utils' 'lib32-nvidia-470xx-utils' 'lib32-nvidia-580xx-utils')
     provides=('lib32-nvidia-340xx-libgl')
     replaces=('lib32-nvidia-340xx-libgl')
     install="${pkgname}.install"
@@ -66,9 +66,6 @@ package_lib32-nvidia-340xx-utils() {
     # GLX extension module for X
     install -D -m755 "libglx.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/xorg/modules/extensions/libglx.so.${pkgver}"
     ln -s "libglx.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/xorg/modules/extensions/libglx.so"	# X doesn't find glx otherwise
-    # We have to provide symlinks to mesa, as nvidia 340xx doesn't ship them
-    #ln -s "/usr/lib32/libGLX_mesa.so.0.0.0" "${pkgdir}/usr/lib32/libGLX_indirect.so.0"
-    #ln -s "nvidia/xorg/modules/extensions/libglx.so.${pkgver}" "${pkgdir}/usr/lib32/libGLX_indirect.so.0"
 
     # OpenGL libraries
     install -D -m755 "libGL.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libGL.so.${pkgver}"
@@ -109,12 +106,9 @@ package_lib32-nvidia-340xx-utils() {
         rm "${pkgdir}/usr/lib32/libGL.so.1"
     fi
 
-    #rm "${pkgdir}"/usr/lib32/libGLX_mesa.so*
-
     install -dm 755 "${pkgdir}"/etc/ld.so.conf.d
     echo -e '/usr/lib32/nvidia/' > "${pkgdir}"/etc/ld.so.conf.d/00-lib32-nvidia.conf
 
     mkdir -p "${pkgdir}/usr/share/licenses"
     ln -s $_pkgbasename "${pkgdir}/usr/share/licenses/${pkgname}"
 }
-
