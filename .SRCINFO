@@ -1,4 +1,4 @@
-pkgbase = lib32-nvidia-340xx-utils
+pkgbase = lib32-nvidia-340xx-utils-debian-based
 	pkgver = 340.108
 	pkgrel = 1
 	url = http://www.nvidia.com/
@@ -6,28 +6,40 @@ pkgbase = lib32-nvidia-340xx-utils
 	license = custom
 	options = !strip
 	source = https://us.download.nvidia.com/XFree86/Linux-x86/340.108/NVIDIA-Linux-x86-340.108.run
-	sha512sums = cf122c4cf724737cc647bc3d115e853bfe17027d5070c5ed68caf78e0dab718e7345bf824d0e8b33489bf299957dab8ff249cb0f837c3d17b2bb60887afe2818
+	sha256sums = 2032aad612d9f3af1aecf979cfdfe423d79aa76929ef8bf8d3a403076f507cca
 
-pkgname = lib32-nvidia-340xx-utils
+pkgname = lib32-nvidia-340xx-utils-debian-based
 	pkgdesc = NVIDIA drivers utilities (32-bit)
 	depends = lib32-zlib
 	depends = lib32-gcc-libs
-	depends = nvidia-340xx-utils
-	optdepends = lib32-opencl-nvidia-340xx
-	provides = lib32-libgl
-	provides = lib32-libegl
-	provides = lib32-libgles
+	depends = lib32-mesa
+	depends = nvidia-340xx-utils-debian-based=340.108
+	optdepends = lib32-opencl-nvidia-340xx-debian-based: 32-bit OpenCL support
+	provides = lib32-opengl-driver
 	provides = lib32-nvidia-340xx-libgl
-	provides = lib32-nvidia-utils
-	conflicts = lib32-nvidia-340xx-libgl
+	provides = lib32-nvidia-utils=340.108
+	conflicts = lib32-catalyst-utils
+	conflicts = lib32-catalyst-legacy-utils
+	conflicts = lib32-catalyst-13.4-utils
 	conflicts = lib32-nvidia-utils
+	conflicts = lib32-nvidia-304xx-utils
+	conflicts = lib32-nvidia-340xx-utils
+	conflicts = lib32-nvidia-340xx-libgl
+	conflicts = lib32-nvidia-390xx-utils
+	conflicts = lib32-nvidia-470xx-utils
+	conflicts = lib32-nvidia-580xx-utils
 	replaces = lib32-nvidia-340xx-libgl
 
-pkgname = lib32-opencl-nvidia-340xx
+pkgname = lib32-opencl-nvidia-340xx-debian-based
 	pkgdesc = OpenCL implemention for NVIDIA (32-bit)
 	depends = lib32-zlib
 	depends = lib32-gcc-libs
 	optdepends = opencl-headers: headers necessary for OpenCL development
+	provides = lib32-opencl-nvidia=340.108
 	provides = lib32-opencl-driver
 	conflicts = lib32-opencl-nvidia
-
+	conflicts = lib32-opencl-nvidia-304xx
+	conflicts = lib32-opencl-nvidia-340xx
+	conflicts = lib32-opencl-nvidia-390xx
+	conflicts = lib32-opencl-nvidia-470xx
+	conflicts = lib32-opencl-nvidia-580xx

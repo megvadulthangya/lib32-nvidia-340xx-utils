@@ -1,10 +1,14 @@
-# Maintainer: Giancarlo Razzolini <grazzolini@archlinux.org>
+# Maintainer: Gyöngyösi Gábor <gabor at gshoots dot hu>
 # Contributor: Thomas Baechler <thomas@archlinux.org>
-# Contributor: James Rayner <iphitus@gmail.com>
+# Contributor: Philip Müller <philm[at]manjaro[dot]org>
+# Contributor: Roland Singer <roland[at]manjaro[dot]org>
 
 _pkgbasename=nvidia-340xx-utils
-pkgbase=lib32-$_pkgbasename
-pkgname=('lib32-nvidia-340xx-utils' 'lib32-opencl-nvidia-340xx')
+pkgbase="lib32-${_pkgbasename}-debian-based"
+pkgname=(
+    'lib32-nvidia-340xx-utils-debian-based'
+    'lib32-opencl-nvidia-340xx-debian-based'
+)
 pkgver=340.108
 pkgrel=1
 arch=('x86_64')
@@ -15,29 +19,30 @@ options=('!strip')
 _arch='x86'
 _pkg="NVIDIA-Linux-${_arch}-${pkgver}"
 source=("https://us.download.nvidia.com/XFree86/Linux-${_arch}/${pkgver}/${_pkg}.run")
-sha512sums=('cf122c4cf724737cc647bc3d115e853bfe17027d5070c5ed68caf78e0dab718e7345bf824d0e8b33489bf299957dab8ff249cb0f837c3d17b2bb60887afe2818')
+sha256sums=('2032aad612d9f3af1aecf979cfdfe423d79aa76929ef8bf8d3a403076f507cca')
 
 create_links() {
     # create soname links
     for _lib in $(find "${pkgdir}" -name '*.so*' | grep -v 'xorg/'); do
         _soname=$(dirname "${_lib}")/$(readelf -d "${_lib}" | grep -Po 'SONAME.*: \[\K[^]]*' || true)
-        _base=$(echo ${_soname} | sed -r 's/(.*).so.*/\1.so/')
+        _base=$(echo ${_soname} | sed -r 's/(.*)\.so.*/\1.so/')
         [[ -e "${_soname}" ]] || ln -s $(basename "${_lib}") "${_soname}"
         [[ -e "${_base}" ]] || ln -s $(basename "${_soname}") "${_base}"
     done
 }
 
 build() {
+    cd "${srcdir}"
     sh ${_pkg}.run --extract-only
 }
 
-package_lib32-opencl-nvidia-340xx() {
+package_lib32-opencl-nvidia-340xx-debian-based() {
     pkgdesc="OpenCL implemention for NVIDIA (32-bit)"
     depends=('lib32-zlib' 'lib32-gcc-libs')
     optdepends=('opencl-headers: headers necessary for OpenCL development')
-    conflicts=('lib32-opencl-nvidia')
-    provides=('lib32-opencl-driver')
-    cd "${_pkg}"
+    conflicts=('lib32-opencl-nvidia' 'lib32-opencl-nvidia-304xx' 'lib32-opencl-nvidia-340xx' 'lib32-opencl-nvidia-390xx' 'lib32-opencl-nvidia-470xx' 'lib32-opencl-nvidia-580xx')
+    provides=("lib32-opencl-nvidia=${pkgver}" 'lib32-opencl-driver')
+    cd "${srcdir}/${_pkg}"
 
     # OpenCL
     install -D -m755 "libnvidia-compiler.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-compiler.so.${pkgver}"
@@ -49,15 +54,24 @@ package_lib32-opencl-nvidia-340xx() {
     ln -s nvidia "${pkgdir}/usr/share/licenses/lib32-opencl-nvidia"
 }
 
-package_lib32-nvidia-340xx-utils() {
-    pkgdesc="NVIDIA drivers utilities (32-bit)"
-    depends=('lib32-zlib' 'lib32-gcc-libs' 'nvidia-340xx-utils')
-    conflicts=('lib32-nvidia-340xx-libgl' 'lib32-nvidia-utils')
-    provides=('lib32-libgl' 'lib32-libegl' 'lib32-libgles' 'lib32-nvidia-340xx-libgl' 'lib32-nvidia-utils')
-    replaces=('lib32-nvidia-340xx-libgl')
-    optdepends=('lib32-opencl-nvidia-340xx')
 
-    cd "${_pkg}"
+package_lib32-nvidia-340xx-utils-debian-based() {
+    pkgdesc="NVIDIA drivers utilities (32-bit)"
+    depends=('lib32-zlib' 'lib32-gcc-libs' 'lib32-mesa' "nvidia-340xx-utils-debian-based=${pkgver}")
+    optdepends=('lib32-opencl-nvidia-340xx-debian-based: 32-bit OpenCL support')
+    conflicts=('lib32-catalyst-utils' 'lib32-catalyst-legacy-utils' 'lib32-catalyst-13.4-utils'
+               'lib32-nvidia-utils' 'lib32-nvidia-304xx-utils'
+               'lib32-nvidia-340xx-utils' 'lib32-nvidia-340xx-libgl'
+               'lib32-nvidia-390xx-utils' 'lib32-nvidia-470xx-utils'
+               'lib32-nvidia-580xx-utils')
+    provides=('lib32-opengl-driver' 'lib32-nvidia-340xx-libgl' "lib32-nvidia-utils=${pkgver}")
+    replaces=('lib32-nvidia-340xx-libgl')
+
+    cd "${srcdir}/${_pkg}"
+
+    # GLX extension module for X
+    install -D -m755 "libglx.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/xorg/modules/extensions/libglx.so.${pkgver}"
+    ln -s "libglx.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/xorg/modules/extensions/libglx.so"	# X doesn't find glx otherwise
 
     # OpenGL libraries
     install -D -m755 "libGL.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libGL.so.${pkgver}"
@@ -66,33 +80,41 @@ package_lib32-nvidia-340xx-utils() {
     install -D -m755 "libGLESv2.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libGLESv2.so.${pkgver}"
 
     # OpenGL core library
-    install -D -m755 "libnvidia-glcore.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-glcore.so.${pkgver}"
-    install -D -m755 "libnvidia-eglcore.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-eglcore.so.${pkgver}"
-    install -D -m755 "libnvidia-glsi.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-glsi.so.${pkgver}"
+    install -D -m755 "libnvidia-glcore.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-glcore.so.${pkgver}"
+    install -D -m755 "libnvidia-eglcore.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-eglcore.so.${pkgver}"
+    install -D -m755 "libnvidia-glsi.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-glsi.so.${pkgver}"
 
     # misc
-    install -D -m755 "libnvidia-ifr.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-ifr.so.${pkgver}"
-    install -D -m755 "libnvidia-fbc.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-fbc.so.${pkgver}"
-    install -D -m755 "libnvidia-encode.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-encode.so.${pkgver}"
-    install -D -m755 "libnvidia-cfg.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-cfg.so.${pkgver}"
-    install -D -m755 "libnvidia-ml.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-ml.so.${pkgver}"
+    install -D -m755 "libnvidia-ifr.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-ifr.so.${pkgver}"
+    install -D -m755 "libnvidia-fbc.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-fbc.so.${pkgver}"
+    install -D -m755 "libnvidia-encode.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-encode.so.${pkgver}"
+    install -D -m755 "libnvidia-cfg.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-cfg.so.${pkgver}"
+    install -D -m755 "libnvidia-ml.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-ml.so.${pkgver}"
 
     # VDPAU
     install -D -m755 "libvdpau_nvidia.so.${pkgver}" "${pkgdir}/usr/lib32/vdpau/libvdpau_nvidia.so.${pkgver}"
 
     # nvidia-tls library
-    install -D -m755 "tls/libnvidia-tls.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvidia-tls.so.${pkgver}"
+    install -D -m755 "tls/libnvidia-tls.so.${pkgver}" "${pkgdir}/usr/lib32/libnvidia-tls.so.${pkgver}"
 
     # CUDA
-    install -D -m755 "libcuda.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libcuda.so.${pkgver}"
-    install -D -m755 "libnvcuvid.so.${pkgver}" "${pkgdir}/usr/lib32/nvidia/libnvcuvid.so.${pkgver}"
+    install -D -m755 "libcuda.so.${pkgver}" "${pkgdir}/usr/lib32/libcuda.so.${pkgver}"
+    install -D -m755 "libnvcuvid.so.${pkgver}" "${pkgdir}/usr/lib32/libnvcuvid.so.${pkgver}"
 
     create_links
+
+    # Cleanup
+    rm -rf "${pkgdir}"/usr/{include,share,bin}
+    if [ -f "${pkgdir}/usr/lib32/libGL.so" ]; then
+        rm "${pkgdir}/usr/lib32/libGL.so"
+    fi
+    if [ -f "${pkgdir}/usr/lib32/libGL.so.1" ]; then
+        rm "${pkgdir}/usr/lib32/libGL.so.1"
+    fi
 
     install -dm 755 "${pkgdir}"/etc/ld.so.conf.d
     echo -e '/usr/lib32/nvidia/' > "${pkgdir}"/etc/ld.so.conf.d/00-lib32-nvidia.conf
 
-    rm -rf "${pkgdir}"/usr/{include,share,bin}
     mkdir -p "${pkgdir}/usr/share/licenses"
-    ln -s nvidia "${pkgdir}/usr/share/licenses/${pkgname}"
+    ln -s nvidia "${pkgdir}/usr/share/licenses/lib32-nvidia-340xx-utils"
 }
